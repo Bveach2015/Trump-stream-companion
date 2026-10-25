@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "preset": "balanced",
+  "fps": 24,
+  "size": 470,
+  "home": 50,
+  "left": 18,
+  "right": 82,
+  "bottom": 12,
+  "speed": 85,
+  "minGap": 90,
+  "maxGap": 180,
+  "standMin": 12,
+  "standMax": 28,
+  "settle": 3,
+  "bubbleDuration": 8,
+  "fontSize": 34,
+  "font": "Arial",
+  "textColor": "#14213e",
+  "bubbleColor": "#fffdf4",
+  "accent": "#d3ad53",
+  "bubbleWidth": 670,
+  "walk": true,
+  "blink": true,
+  "reducedMotion": false,
+  "blend": false,
+  "pauseHidden": true,
+  "actions": {
+    "dance": true,
+    "hat": true,
+    "thumbs": true,
+    "point": true,
+    "tie": true,
+    "nod": true,
+    "flag": true
+  },
+  "messages": [
+    {
+      "id": "message0",
+      "text": "God bless America!",
+      "gesture": "salute",
+      "enabled": true
+    },
+    {
+      "id": "message1",
+      "text": "Remember our fallen solders",
+      "gesture": "salute",
+      "enabled": true
+    },
+    {
+      "id": "message2",
+      "text": "Democrats Your Fired!",
+      "gesture": "point",
+      "enabled": true
+    },
+    {
+      "id": "message3",
+      "text": "this is a Nice Crowd",
+      "gesture": "crowd",
+      "enabled": true
+    }
+  ]
+}

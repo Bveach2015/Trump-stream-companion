@@ -1,0 +1,15 @@
+{
+  "name": "tinkerton-companion-studio",
+  "version": "1.0.0-rc1",
+  "private": true,
+  "description": "Offline OBS character overlay and settings editor",
+  "scripts": {
+    "build": "python3 src/build.py",
+    "test": "node tests/test-engine.cjs && node tests/test-package.cjs && node tests/test-runtime.cjs",
+    "test:frames": "node tests/render-check.cjs",
+    "demo": "node tests/make-demo.cjs"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.100"
+  }
+}
