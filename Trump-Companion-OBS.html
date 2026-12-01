@@ -3,30 +3,32 @@
 </style></head><body><div id="stage"><canvas width="620" height="580" aria-label="Animated illustrated stream companion"></canvas><div id="bubble" role="status" aria-live="polite"></div></div><script id="companion-settings" type="application/json">{}</script><script>/* Tinkerton Stream Companion 1.0.0-rc1 — offline settings and scheduling. */
 (function(root){'use strict';
 const VERSION='1.0.0-rc1';
-const DEFAULTS={version:1,preset:'balanced',fps:24,size:470,home:50,left:18,right:82,bottom:12,speed:85,minGap:90,maxGap:180,standMin:12,standMax:28,settle:3,bubbleDuration:8,fontSize:34,font:'Arial',textColor:'#14213e',bubbleColor:'#fffdf4',accent:'#d3ad53',bubbleWidth:670,walk:true,blink:true,reducedMotion:false,blend:false,pauseHidden:true,actions:{dance:true,hat:true,thumbs:true,point:true,tie:true,nod:true,flag:true},messages:[{id:'bless',text:'God bless America!',gesture:'salute',enabled:true},{id:'remember',text:'Remember our fallen solders',gesture:'salute',enabled:true},{id:'fired',text:'Democrats Your Fired!',gesture:'point',enabled:true},{id:'crowd',text:'this is a Nice Crowd',gesture:'crowd',enabled:true}]};
+const DEFAULTS={version:1,preset:'balanced',fps:24,size:470,home:50,left:18,right:82,bottom:12,speed:85,minGap:90,maxGap:180,standMin:12,standMax:28,settle:3,bubbleDuration:8,fontSize:34,font:'Arial',textColor:'#14213e',bubbleColor:'#fffdf4',accent:'#d3ad53',bubbleWidth:670,walk:true,blink:true,reducedMotion:false,blend:true,sway:true,blendMs:200,pauseHidden:true,ai:{enabled:false,endpoint:'http://192.168.16.13:8787/v1',model:'@cf/meta/llama-3.2-3b-instruct',key:'',persona:'a hype meme-coin stream companion',refreshSec:30,maxWords:18},actions:{dance:true,hat:true,thumbs:true,point:true,tie:true,nod:true,flag:true},messages:[{id:'bless',text:'God bless America!',gesture:'salute',enabled:true},{id:'remember',text:'Remember our fallen solders',gesture:'salute',enabled:true},{id:'fired',text:'Democrats Your Fired!',gesture:'point',enabled:true},{id:'crowd',text:'this is a Nice Crowd',gesture:'crowd',enabled:true}]};
 const PRESETS={quiet:{minGap:180,maxGap:300,standMin:25,standMax:45,speed:65},balanced:{minGap:90,maxGap:180,standMin:12,standMax:28,speed:85},showtime:{minGap:45,maxGap:90,standMin:7,standMax:15,speed:110}};
 const clone=x=>JSON.parse(JSON.stringify(x));const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function normalize(input){const raw=input&&typeof input==='object'?input:{},c=clone(DEFAULTS);const number=(k,a,b)=>c[k]=clamp(Number.isFinite(Number(raw[k]))?Number(raw[k]):c[k],a,b);
-for(const [k,a,b] of [['size',180,560],['home',0,100],['left',0,100],['right',0,100],['bottom',0,300],['speed',40,160],['minGap',45,1800],['maxGap',45,3600],['standMin',5,120],['standMax',5,240],['settle',1,10],['bubbleDuration',3,20],['fontSize',22,56],['bubbleWidth',420,900]])number(k,a,b);
+for(const [k,a,b] of [['size',180,560],['home',0,100],['left',0,100],['right',0,100],['bottom',0,300],['speed',40,160],['minGap',45,1800],['maxGap',45,3600],['standMin',5,120],['standMax',5,240],['settle',1,10],['bubbleDuration',3,20],['fontSize',22,56],['bubbleWidth',420,900],['blendMs',80,500]])number(k,a,b);
 c.maxGap=Math.max(c.minGap,c.maxGap);c.standMax=Math.max(c.standMin,c.standMax);if(c.left>c.right)[c.left,c.right]=[c.right,c.left];c.home=clamp(c.home,c.left,c.right);c.fps=[12,24,30,60].includes(Number(raw.fps))?Number(raw.fps):24;
-for(const k of ['walk','blink','reducedMotion','blend','pauseHidden'])if(typeof raw[k]==='boolean')c[k]=raw[k];
+for(const k of ['walk','blink','reducedMotion','blend','sway','pauseHidden'])if(typeof raw[k]==='boolean')c[k]=raw[k];
 for(const k of ['textColor','bubbleColor','accent'])if(/^#[0-9a-f]{6}$/i.test(raw[k]||''))c[k]=raw[k];
 if(['Arial','Georgia','Verdana','Courier New'].includes(raw.font))c.font=raw.font;
 if(Object.hasOwn(PRESETS,raw.preset))c.preset=raw.preset;
 if(raw.actions&&typeof raw.actions==='object')for(const k in c.actions)if(typeof raw.actions[k]==='boolean')c.actions[k]=raw.actions[k];
+if(raw.ai&&typeof raw.ai==='object'){const a=raw.ai;for(const k of ['endpoint','model','key','persona'])if(typeof a[k]==='string'&&a[k])c.ai[k]=a[k];if(typeof a.enabled==='boolean')c.ai.enabled=a.enabled;if(Number.isFinite(Number(a.refreshSec)))c.ai.refreshSec=clamp(Number(a.refreshSec),5,3600);if(Number.isFinite(Number(a.maxWords)))c.ai.maxWords=clamp(Number(a.maxWords),5,60);}
 if(Array.isArray(raw.messages))c.messages=raw.messages.slice(0,30).filter(m=>m&&typeof m.text==='string').map((m,i)=>({id:'message'+i,text:m.text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').slice(0,140),gesture:['salute','point','crowd','thumbs','neutral'].includes(m.gesture)?m.gesture:'neutral',enabled:m.enabled!==false}));
 return c;}
-const ACTIONS={dance:{frames:[8,9,10,11,12,13,14,15],step:220,duration:8000,loop:true},hat:{frames:[40,41,42,43,43,43,44,45,46,47],step:800,duration:8000},thumbs:{frames:[16,17,18,19,19,18,17,16],step:500,duration:4000},point:{frames:[20,21,22,23,23,22,21,20],step:500,duration:4000},tie:{frames:[24,25,26,26,27,27,24,24],step:500,duration:4000},nod:{frames:[68,69,70,71],step:700,duration:2800}};
+const ACTIONS={dance:{frames:[8,9,10,11,12,13,14,15],step:220,duration:8000,loop:true},hat:{frames:[40,41,42,43,43,43,44,45,46,47],step:800,duration:8000},thumbs:{frames:[16,17,18,19,19,18,17,16],step:500,duration:4000},point:{frames:[20,21,22,23,23,22,21,20],step:500,duration:4000},tie:{frames:[24,25,26,25,27],step:500,duration:2500},nod:{frames:[68,69,70,71],step:700,duration:2800}};
 const seq=(a,t,d,loop=false)=>a[loop?Math.floor(Math.max(0,t)/d)%a.length:Math.min(a.length-1,Math.floor(Math.max(0,t)/d))];
 class Engine{
-constructor(config,rng=Math.random){this.rng=rng;this.time=0;this.lastEvent='';this.lastText='';this.bag=[];this.configure(config);}
+constructor(config,rng=Math.random){this.rng=rng;this.time=0;this.lastEvent='';this.lastText='';this.bag=[];this.aiText='';this.aiGesture='neutral';this.configure(config);}
 rand(a,b){return a+this.rng()*(b-a);}
+setAI(text,gesture){this.aiText=typeof text==='string'?text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').slice(0,140):'';this.aiGesture=['salute','point','crowd','thumbs','neutral'].includes(gesture)?gesture:'neutral';}
 configure(raw){this.c=normalize(raw);const margin=310*this.c.size/470+16;this.left=clamp(this.c.left*19.2,margin,1920-margin);this.right=clamp(this.c.right*19.2,this.left,1920-margin);this.home=clamp(this.c.home*19.2,this.left,this.right);this.x=this.home;this.direction=1;this.bag=[];this.queued=null;this.enterIdle();}
-ids(){const a=Object.keys(ACTIONS).filter(k=>this.c.actions[k]);if(this.c.actions.flag)a.push('flag');return a.concat(this.c.messages.flatMap((m,i)=>m.enabled&&m.text.trim()?['speech:'+i]:[]));}
+ids(){const a=Object.keys(ACTIONS).filter(k=>this.c.actions[k]);if(this.c.actions.flag)a.push('flag');if(this.c.ai&&this.c.ai.enabled&&this.aiText)a.push('speech:ai');return a.concat(this.c.messages.flatMap((m,i)=>m.enabled&&m.text.trim()?['speech:'+i]:[]));}
 select(){const ids=this.ids();if(!ids.length)return null;
 this.bag=this.bag.filter(x=>ids.includes(x));if(!this.bag.length){this.bag=ids.slice();for(let i=this.bag.length-1;i>0;i--){const j=Math.floor(this.rng()*(i+1));[this.bag[i],this.bag[j]]=[this.bag[j],this.bag[i]];}}
-let i=this.bag.findIndex(x=>x!==this.lastEvent&&(!x.startsWith('speech:')||this.c.messages[Number(x.split(':')[1])].text!==this.lastText));
-if(i<0){const alternatives=ids.filter(x=>x!==this.lastEvent&&(!x.startsWith('speech:')||this.c.messages[Number(x.split(':')[1])].text!==this.lastText));if(alternatives.length){this.bag=alternatives;i=Math.floor(this.rng()*alternatives.length);}else{i=this.bag.findIndex(x=>x!==this.lastEvent);if(i<0)i=0;}}return this.bag.splice(i,1)[0];}
+let i=this.bag.findIndex(x=>x!==this.lastEvent&&(!x.startsWith('speech:')||x==='speech:ai'||this.c.messages[Number(x.split(':')[1])].text!==this.lastText));
+if(i<0){const alternatives=ids.filter(x=>x!==this.lastEvent&&(!x.startsWith('speech:')||x==='speech:ai'||this.c.messages[Number(x.split(':')[1])].text!==this.lastText));if(alternatives.length){this.bag=alternatives;i=Math.floor(this.rng()*alternatives.length);}else{i=this.bag.findIndex(x=>x!==this.lastEvent);if(i<0)i=0;}}return this.bag.splice(i,1)[0];}
 enterIdle(){this.state='idle';this.at=this.time;this.mode='stand';this.event=null;this.next=this.ids().length?this.time+this.rand(this.c.minGap,this.c.maxGap)*1000:Infinity;this.pause();this.blinkAt=this.time+this.rand(3500,8000);}
 pause(){this.mode='stand';this.walkAt=this.time+this.rand(this.c.standMin,this.c.standMax)*1000;}
 reserve(){return Math.max(this.home-this.left,this.right-this.home)/this.c.speed*1000+1800+this.c.settle*1000;}
@@ -35,11 +37,11 @@ finishPath(){this.x=this.to;if(this.homing){this.state='settle';this.at=this.tim
 pathFrame(){const elapsed=this.time-this.moveAt,turn=450;
 const turns=this.direction>0?[60,61,62,63]:[64,65,66,67];
 if(elapsed<turn)return seq(turns,elapsed,turn/4);
-if(elapsed<turn+this.duration){this.mode='walk';const u=clamp((elapsed-turn)/this.duration,0,1);this.x=this.from+(this.to-this.from)*u;const distance=Math.abs(this.x-this.from);return 48+Math.floor(distance/(12*this.c.size/470))%8;}
+if(elapsed<turn+this.duration){this.mode='walk';const u=clamp((elapsed-turn)/this.duration,0,1);this.x=this.from+(this.to-this.from)*u;const distance=Math.abs(this.x-this.from);const s=Math.floor(distance/(12*this.c.size/470))%8;this.stride=s/8;return 48+s;}
 this.x=this.to;this.mode='turnIn';if(elapsed<2*turn+this.duration)return seq(turns.slice().reverse(),elapsed-turn-this.duration,turn/4);
 this.finishPath();return 56;}
-trigger(id){if(![...Object.keys(ACTIONS),'flag',...this.c.messages.map((_,i)=>'speech:'+i)].includes(id))return false;this.queued=id;this.state='home';this.next=this.time;this.path(this.home,true);return true;}
-startEvent(id){if(!id){this.enterIdle();return;}this.lastEvent=id;this.event={id};this.state='event';this.at=this.time;const m=id.startsWith('speech:')?this.c.messages[Number(id.split(':')[1])]:null;
+trigger(id){const ok=[...Object.keys(ACTIONS),'flag',...this.c.messages.map((_,i)=>'speech:'+i),...(this.c.ai&&this.c.ai.enabled?['speech:ai']:[])].includes(id);if(!ok)return false;this.queued=id;this.state='home';this.next=this.time;this.path(this.home,true);return true;}
+startEvent(id){if(!id){this.enterIdle();return;}this.lastEvent=id;this.event={id};this.state='event';this.at=this.time;const m=id==='speech:ai'?{text:this.aiText||'',gesture:this.aiGesture||'neutral'}:id.startsWith('speech:')?this.c.messages[Number(id.split(':')[1])]:null;
 this.event.message=m||null;this.event.flag=id==='flag'||(m?.gesture==='salute'&&this.c.actions.flag);
 this.event.pre=this.event.flag?3200:0;this.event.post=this.event.flag?2800:0;
 this.event.hold=m?this.c.bubbleDuration*1000:id==='flag'?3000:ACTIONS[id]?.duration||3000;
@@ -52,9 +54,9 @@ if(this.mode!=='stand')frame=this.pathFrame();else if(this.c.walk&&!this.c.reduc
 }else if(this.state==='home')frame=this.pathFrame();
 if(this.state==='settle'){frame=this.breath();if(this.time>=this.next&&this.time-this.at>=this.c.settle*1000){const id=this.queued||this.select();this.queued=null;this.startEvent(id);}}
 if(this.state==='event'){
-const e=this.event,t=this.time-this.at;if(t>=e.duration){this.enterIdle();frame=56;}else if(t<e.pre)frame=seq([7,6,5,4,3,2,1,0],t,400);else if(t>=e.pre+e.hold)frame=seq([1,2,3,4,5,6,7],t-e.pre-e.hold,400);else{const u=t-e.pre;if(e.message){text=e.message.text;if(e.flag)frame=0;else if(e.message.gesture==='point')frame=seq([28,29,30,31,31,31,30,29],u,650);else if(e.message.gesture==='crowd')frame=seq([36,37,36,39,38],u,e.hold/5);else if(e.message.gesture==='thumbs')frame=seq(ACTIONS.thumbs.frames,u,500);else frame=this.breath();}else if(e.flag)frame=0;else{const a=ACTIONS[e.id];frame=seq(a.frames,u,a.step,a.loop);}}}
+const e=this.event,t=this.time-this.at;if(t>=e.duration){this.enterIdle();frame=56;}else if(t<e.pre)frame=seq([7,6,5,4,3,2,1,0],t,400);else if(t>=e.pre+e.hold)frame=seq([1,2,3,4,5,6,7],t-e.pre-e.hold,400);else{const u=t-e.pre;if(e.message){text=e.message.text;if(e.flag)frame=0;else if(e.message.gesture==='point')frame=seq([28,29,30,31,31,31,30,29],u,650);else if(e.message.gesture==='crowd')frame=seq([38,36,37,39,37,36,38],u,e.hold/7);else if(e.message.gesture==='thumbs')frame=seq(ACTIONS.thumbs.frames,u,500);else frame=this.breath();}else if(e.flag)frame=0;else{const a=ACTIONS[e.id];frame=seq(a.frames,u,a.step,a.loop);}}}
 if(this.c.reducedMotion)frame=56;
-return {frame,text,x:this.x,direction:frame>=48&&frame<56?this.direction:1,state:this.state,mode:this.mode,time:this.time,countdown:Number.isFinite(this.next)?Math.max(0,(this.next-this.time)/1000):null,event:this.event?.id||'',breathing:frame>=56&&frame<60&&!this.c.reducedMotion};}
+return {frame,text,x:this.x,direction:frame>=48&&frame<56?this.direction:1,state:this.state,mode:this.mode,time:this.time,countdown:Number.isFinite(this.next)?Math.max(0,(this.next-this.time)/1000):null,event:this.event?.id||'',breathing:frame>=56&&frame<60&&!this.c.reducedMotion,walking:this.mode==='walk',stride:this.stride||0};}
 }
 root.Companion={VERSION,DEFAULTS,PRESETS,normalize,Engine,clone};
 })(globalThis);
@@ -65,10 +67,18 @@ class SpriteRenderer{
  if(view.frame!==this.lastFrame||view.direction!==this.lastDirection){this.previous.getContext('2d').clearRect(0,0,620,580);this.previous.getContext('2d').drawImage(this.canvas,0,0);this.lastFrame=view.frame;this.lastDirection=view.direction;this.change=view.time;}
  out.clearRect(0,0,620,580);out.imageSmoothingEnabled=false;out.save();if(view.direction<0){out.translate(620,0);out.scale(-1,1);}
  const x=310-m.anchor*m.scale,y=550-m.baseline*m.scale,w=m.w*m.scale,h=m.h*m.scale;
- if(view.breathing){const cut=Math.round(m.top+(m.baseline-m.top)*.64),rise=1.6*(1-Math.cos(view.time*Math.PI/2500));out.drawImage(m.image,0,0,m.w,cut,x,y-rise,w,cut*m.scale+rise);out.drawImage(m.image,0,cut,m.w,m.h-cut,x,y+cut*m.scale,w,(m.h-cut)*m.scale);}else out.drawImage(m.image,x,y,w,h);
+ let swx=0,swy=0,srot=0;
+ if(!c.reducedMotion&&c.sway){const kk=m.scale/1.7;
+  if(view.walking){const b=0.5-0.5*Math.cos((view.stride||0)*Math.PI*2);swy=-(b*2.6*kk);}
+  else{const wgt=Math.sin(view.time*Math.PI/4200);swx=wgt*2.4*kk;srot=wgt*0.013;}}
+ if(srot){out.translate(310,550);out.rotate(srot);out.translate(-310,-550);}
+ const dx=x+swx,dy=y+swy;
+ if(view.breathing){const cut=Math.round(m.top+(m.baseline-m.top)*.64),rise=1.6*(1-Math.cos(view.time*Math.PI/2500));out.drawImage(m.image,0,0,m.w,cut,dx,dy-rise,w,cut*m.scale+rise);out.drawImage(m.image,0,cut,m.w,m.h-cut,dx,dy+cut*m.scale,w,(m.h-cut)*m.scale);}else out.drawImage(m.image,dx,dy,w,h);
  out.restore();
- // Optional short dissolve, disabled by default to keep pixel edges clean.
- if(c.blend&&!c.reducedMotion){const k=Math.min(1,(view.time-this.change)/90);if(k<1){out.globalCompositeOperation='destination-in';out.fillStyle=`rgba(0,0,0,${k})`;out.fillRect(0,0,620,580);out.globalCompositeOperation='lighter';out.globalAlpha=1-k;out.drawImage(this.previous,0,0);out.globalAlpha=1;out.globalCompositeOperation='source-over';}}
+ // Pose crossfade: dissolve the new frame into the previous one over c.blendMs (default 200).
+ // Smoothstep-eased so hard sprite-to-sprite cuts dissolve instead of popping.
+ if(c.blend&&!c.reducedMotion){const ms=(typeof c.blendMs==='number'?c.blendMs:200),raw=Math.min(1,Math.max(0,(view.time-this.change)/ms)),k=raw*raw*(3-2*raw);
+  if(k<1){out.globalCompositeOperation='destination-in';out.fillStyle=`rgba(0,0,0,${k})`;out.fillRect(0,0,620,580);out.globalCompositeOperation='lighter';out.globalAlpha=1-k;out.drawImage(this.previous,0,0);out.globalAlpha=1;out.globalCompositeOperation='source-over';}}
  }
 }
 root.Companion.SpriteRenderer=SpriteRenderer;
@@ -86,8 +96,13 @@ function paint(view){const c=engine.c,scale=c.size/470;renderer.draw(view,c);can
 if(bubble.textContent!==view.text){bubble.textContent=view.text;bubble.style.fontSize=c.fontSize+'px';if(view.text){let n=c.fontSize;while(bubble.scrollHeight>195&&n>18){n--;bubble.style.fontSize=n+'px';}}}bubble.classList.toggle('visible',!!view.text);}
 function send(type,extra={}){if(parent!==window)parent.postMessage({type,...extra},'*');}
 function status(){send('companion-status',{view:engine.step(0),paused:manualPaused,version:Companion.VERSION});}
-window.CompanionAPI={configure(raw){engine=new Engine(normalize(raw));manualPaused=false;lastReal=null;accum=0;styles();paint(engine.step(0));status();},trigger(id){const ok=engine.trigger(id);status();return ok;},pause(value){manualPaused=!!value;lastReal=null;status();},idle(){engine.x=engine.home;engine.enterIdle();paint(engine.step(0));},snapshot(){return engine.step(0);},settings(){return Companion.clone(engine.c);},ready:()=>ready};
-addEventListener('message',event=>{if(event.source!==parent||parent===window)return;const m=event.data;if(!m||typeof m!=='object')return;if(m.type==='companion-config')CompanionAPI.configure(m.config);else if(m.type==='companion-trigger')CompanionAPI.trigger(String(m.id));else if(m.type==='companion-pause')CompanionAPI.pause(m.value);else if(m.type==='companion-idle')CompanionAPI.idle();});
+window.CompanionAPI={configure(raw){engine=new Engine(normalize(raw));manualPaused=false;lastReal=null;accum=0;styles();paint(engine.step(0));status();},trigger(id){const ok=engine.trigger(id);status();return ok;},pause(value){manualPaused=!!value;lastReal=null;status();},idle(){engine.x=engine.home;engine.enterIdle();paint(engine.step(0));},snapshot(){return engine.step(0);},settings(){return Companion.clone(engine.c);},aiSet(text,gesture){engine.setAI(text,gesture);return true;},ready:()=>ready};
+// AI phrase loop (Cloudflare / Ollama, OpenAI-compatible). Optional, driven by c.ai.
+// On any failure it falls back silently to the canned phrases so the overlay never breaks.
+if(engine.c.ai&&engine.c.ai.enabled){const ai=engine.c.ai;const guessGesture=w=>{const s=(w||'').toLowerCase();if(/fire|fired|up|pump|moon|win|gain|alpha/.test(s))return'point';if(/crowd|fam|community|love|greet|hello|welcome|nice/.test(s))return'crowd';return'neutral';};
+ async function aiTick(context){try{const sys='You are '+ai.persona+'. Reply with ONE short stream line ('+ai.maxWords+' words max). No quotes, hashtags or emoji.';const r=await fetch(ai.endpoint.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},ai.key?{'Authorization':'***'+ai.key}:{}),body:JSON.stringify({model:ai.model,messages:[{role:'system',content:sys},{role:'user',content:(context?context+'\n':'')+'Give one short stream line now.'}],stream:false,max_tokens:120,temperature:0.9}),signal:(AbortSignal&&AbortSignal.timeout)?AbortSignal.timeout(8000):undefined});if(!r.ok)return;const j=await r.json();const raw=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';const txt=String(raw).replace(/[\u0000-\u001f]/g,'').slice(0,140).trim();if(txt)engine.setAI(txt,guessGesture(txt));}catch(e){/* keep canned phrases */}}
+ window.__aiTimer=setInterval(()=>aiTick(),Math.max(5,ai.refreshSec)*1000);aiTick();}
+addEventListener('message',event=>{if(event.source!==parent||parent===window)return;const m=event.data;if(!m||typeof m!=='object')return;if(m.type==='companion-config')CompanionAPI.configure(m.config);else if(m.type==='companion-trigger')CompanionAPI.trigger(String(m.id));else if(m.type==='companion-pause')CompanionAPI.pause(m.value);else if(m.type==='companion-idle')CompanionAPI.idle();else if(m.type==='companion-ai-phrase')CompanionAPI.aiSet(m.text,m.gesture);});
 addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{documentVisible=!document.hidden;lastReal=null;});addEventListener('obsSourceVisibleChanged',e=>{obsVisible=e.detail?.visible!==false;lastReal=null;});
 function loop(real){requestAnimationFrame(loop);const paused=manualPaused||(engine.c.pauseHidden&&(!documentVisible||!obsVisible));if(lastReal===null){lastReal=real;return;}const delta=Math.min(250,Math.max(0,real-lastReal));lastReal=real;if(paused)return;accum+=delta;const interval=1000/engine.c.fps;if(accum>=interval){const dt=Math.floor(accum/interval)*interval;accum-=dt;paint(engine.step(dt));}if(real-lastStatus>500){status();lastStatus=real;}}
 styles();resize();ready=true;paint(engine.step(0));send('companion-ready');requestAnimationFrame(loop);
